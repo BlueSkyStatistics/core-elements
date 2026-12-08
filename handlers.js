@@ -1120,7 +1120,7 @@ function _form_new_formula_value(objects, cursorPosition, formula_value, active_
     })
     //lengthInserted =formula_addon.length
     results = _calculate_position(formula_value, formula_addon.slice(3), cursorPosition, sign, additive, onlyIncrement)
-  } else if (parseInt(active_val) !== NaN) {
+  } else if (!Number.isNaN(parseInt(active_val))) {
     active_val = parseInt(active_val)
     if (objects.length < active_val) {
       dialog.showErrorBox("Formula Error", "You need to select N or more variables when creating All N Way interactions")
@@ -1985,12 +1985,6 @@ module.exports.updateModalHandler = (element_id, content) => {
     case 'combobox':
       renderCombo(element_id, content);
       $el.trigger('change');
-      break;
-
-    case 'comboboxOnSelect':
-      renderComboOnSelect(element_id, content)
-      //$(`#${element_id}`).trigger('change');
-      $(`#${element_id}`).trigger('change');
       break;
 
     case 'comboboxOnSelect':
