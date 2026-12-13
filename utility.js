@@ -8,6 +8,17 @@ const {getT: utilityGetT} = requireFromRoot("localization.js");
 const Sqrl = require('squirrelly');
 // Resolved from the app root: this library can be installed as a module outside assets/.
 const {escapeHtml} = global.requireFromRoot("assets/js/utils/htmlSafety");
+// The app's sanitizer for dialog markup: keeps the dialog's own inline handlers (drag, drop,
+// selectElement, removeFromList, ...) and app attributes, drops anything else (see the app's
+// assets/js/utils/safeHtml.js). All HTML strings this library writes into the DOM go through it.
+const {safeDialogHtml} = global.requireFromRoot("assets/js/utils/safeHtml");
+
+/** Dialog markup -> sanitized DOM nodes, to insert with append/prepend/insertBefore. */
+function dialogNodes(markup) {
+    const holder = document.createElement('div');
+    safeDialogHtml(holder, markup);
+    return [...holder.childNodes];
+}
 
 function removenewline(str) {
     //new line followed my one or more tabs
@@ -417,14 +428,14 @@ function createRepeatedMeasures(measureList, factorList, modal_id, nos) {
         if (measurelistItems.length == 0) {
             config.label = "Move " + pointNum + " variables, corresponding to measures for the factor name(s) specified ";
             expandedHTML = Sqrl.Render(this.htmlTemplate1, { modal: modal, ms: config })
-            newdiv[0].innerHTML = expandedHTML + newdiv[0].innerHTML
+            newdiv[0].prepend(...dialogNodes(expandedHTML))
         }
         else {
             measurelistItems.forEach(function (val) {
                 config.measureCount = config.measureCount + 1
                 config.label = "Move " + pointNum + " variables, corresponding to measures for " + val.innerHTML;
                 expandedHTML = Sqrl.Render(this.htmlTemplate1, { modal: modal, ms: config })
-                newdiv[0].innerHTML = expandedHTML + newdiv[0].innerHTML
+                newdiv[0].prepend(...dialogNodes(expandedHTML))
                 att = document.createAttribute("labelDescription");       // Create a "class" attribute
                 att.value = config.label;                           // Set the value of the class attribute
                 val.setAttributeNode(att);
@@ -539,7 +550,7 @@ function createEndoExoVariables(modal_id, nos, filter, equalityConstraints, plac
     //Case when a measure is not specified
     config.label = "Endogenous variable: ";
     expandedHTML = Sqrl.Render(this.htmlTemplate1, { modal: modal, ms: config })
-    newdiv.insertAdjacentHTML("beforeend", expandedHTML);
+    newdiv.append(...dialogNodes(expandedHTML));
     let tempid = modal.id + "arrow" + config.no + config.noEndoExoVariables
     var btn = document.getElementById(tempid);
     btn.addEventListener("click", moveToDst)
@@ -1878,5 +1889,6 @@ module.exports = {
     addToModelTermsDest,
     removeFromModelTermsDest,
     deepCopy,
-    fetchAllColumnAttributes
+    fetchAllColumnAttributes,
+    dialogNodes
 };

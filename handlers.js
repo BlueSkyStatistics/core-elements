@@ -9,7 +9,23 @@ const { getMultiVal } = require("./common");
 const {escapeHtml} = global.requireFromRoot("assets/js/utils/htmlSafety");
 const {getT} = global.requireFromRoot("localization");
 const Sqrl = require('squirrelly')
-const {extractBeforeLastUnderscore, deleteFromSemModelCtrlsDragDrop} = require("./utility");
+const {extractBeforeLastUnderscore, deleteFromSemModelCtrlsDragDrop, dialogNodes} = require("./utility");
+
+// A Font Awesome icon element (instead of writing '<i class="...">' markup into the DOM).
+function faIcon(className) {
+  const i = document.createElement('i')
+  i.className = className
+  return i
+}
+
+// Parses a dragged item's markup through the app's sanitizer (see utility.dialogNodes), sets its
+// min-width, and returns the markup again.
+function withMinWidth(markup, width) {
+  const tempDiv = document.createElement('div')
+  tempDiv.append(...dialogNodes(markup))
+  tempDiv.firstElementChild.style.minWidth = width.toString() + "px"
+  return tempDiv.innerHTML
+}
 let t = getT('menutoolbar')
 var packages_and_datasets={}
 
@@ -17,12 +33,12 @@ function attachActionToMoveArrow(parentId) {
   var modal_id = document.getElementById(parentId).getAttribute("modal_id");
   if ($(`#${parentId}`).parent().siblings().length > 0 && ($(`#${parentId}`).parent().siblings()[0].classList.contains("col-xx") || $(`#${parentId}`).parent().siblings()[0].classList.contains("mvbtn"))) {
     var btn = $(`#${parentId}`).parent().siblings()[0].children[0]
-    btn.innerHTML = '<i class="fas fa-arrow-left"></i>'
+    btn.replaceChildren(faIcon('fas fa-arrow-left'))
     btn.removeEventListener("click", moveToSrc)
     btn.removeEventListener("click", moveToDst)
     btn.addEventListener("click", moveToSrc)
   } else {
-    $(`#${modal_id} .btn-arrows`).html('<i class="fas fa-arrow-right"></i>')
+    $(`#${modal_id} .btn-arrows`).each(function (index, item) { item.replaceChildren(faIcon('fas fa-arrow-right')) })
     $(`#${modal_id} .btn-arrows`).each(function (index, item) {
       item.removeEventListener("click", moveToSrc)
       item.removeEventListener("click", moveToDst)
@@ -382,16 +398,9 @@ function _drop(objects, action, object_ids, parentID) {
             if ($(`#${parentID}`).attr("bs-type") == 'single') {
               if (widthPropertySet)
                 {
-                  // Step 1: Convert the string to an HTML element
-                  tempDiv = document.createElement('div'); // Create a temporary container
-                  tempDiv.innerHTML = object; // Set the string as innerHTML
-                  anchorElement = tempDiv.firstElementChild; // Extract the anchor element
-                  // Step 2: Set the `min-width` style property
-                  anchorElement.style.minWidth = maxVarWidth.toString()+"px";
-                  // Step 3: Convert the modified element back to a string
-                  object = tempDiv.innerHTML;
+                  object = withMinWidth(object, maxVarWidth);
                 }
-              document.getElementById(parentID).innerHTML = object;
+              document.getElementById(parentID).replaceChildren(...dialogNodes(object));
               const tempSpan = document.querySelector('#BSkyTempSpanCalVarWidth.hidden-span');
                 tempSpan.textContent = inserted_variable_name 
                 textWidth = tempSpan.offsetWidth; // Measure the rendered text width
@@ -419,42 +428,28 @@ function _drop(objects, action, object_ids, parentID) {
               //Else variables withing the control will have different widths, making the display look wierd
               if (widthPropertySet)
               {
-                // Step 1: Convert the string to an HTML element
-                tempDiv = document.createElement('div'); // Create a temporary container
-                tempDiv.innerHTML = object; // Set the string as innerHTML
-                anchorElement = tempDiv.firstElementChild; // Extract the anchor element
-                // Step 2: Set the `min-width` style property
-                anchorElement.style.minWidth = maxVarWidth.toString()+"px";
-                // Step 3: Convert the modified element back to a string
-                object = tempDiv.innerHTML;
+                object = withMinWidth(object, maxVarWidth);
               }
              
-              document.getElementById(parentID).innerHTML += object;
+              // append (not innerHTML +=) keeps the items already in the list, and their listeners
+              document.getElementById(parentID).append(...dialogNodes(object));
              
             }
           } else {
             var parentElement = document.getElementById(parentID)
             var order = document.getElementById(parentID).getAttribute("order").split("|||").indexOf(inserted_object_id)
-            var template = document.createElement('template');
             if (widthPropertySet)
               {
-                // Step 1: Convert the string to an HTML element
-                const tempDiv = document.createElement('div'); // Create a temporary container
-                tempDiv.innerHTML = object; // Set the string as innerHTML
-                const anchorElement = tempDiv.firstElementChild; // Extract the anchor element
-                // Step 2: Set the `min-width` style property
-                anchorElement.style.minWidth = maxVarWidth.toString()+"px";
-                // Step 3: Convert the modified element back to a string
-                object = tempDiv.innerHTML;
+                object = withMinWidth(object, maxVarWidth);
               }
-            template.innerHTML = object;
+            const newItem = dialogNodes(object)[0];
             greatestOrderInParent = findGreatestOrder(parentID)
 
             if (order > greatestOrderInParent) {
-              parentElement.append(template.content.firstChild);
+              parentElement.append(newItem);
             } else {
               position = findPosition(parentID, order)
-              parentElement.insertBefore(template.content.firstChild, parentElement.children[position]);
+              parentElement.insertBefore(newItem, parentElement.children[position]);
             }
           }
         }
