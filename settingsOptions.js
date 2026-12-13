@@ -497,9 +497,10 @@ global.saveLlmSettings = function () {
     }, 2000);
 }
 
-// AI chat limits (store 'chatOptions'): field list, validation, load and save come from BlueSkyJS
-// src/components/chat/chatOptionsSettings.js, which init/chat.js also uses to pass them to the chat.
-// Older apps without that file simply don't show the block.
+// AI chat options (store 'chatOptions': the tool call switch and the request and tool-loop limits).
+// Field list, texts, validation, load and save come from BlueSkyJS src/components/chat/chatOptionsSettings.js,
+// which init/chat.js also uses to pass them to the chat. Texts are in the locale files ('appSettings'
+// namespace, chatOptions.*), English as fallback. Older apps without that file don't show the block.
 const loadChatOptionsSettings = () => {
     try {
         return global.requireFromRoot('./src/components/chat/chatOptionsSettings.js');
@@ -510,22 +511,33 @@ const loadChatOptionsSettings = () => {
 
 const chatOptionsHtml = (settings) => {
     if (!settings) return '';
+    const {getT} = global.requireFromRoot('localization');
+    const t = getT(settings.I18N_NAMESPACE);
+    const attr = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const helpIcon = text => `<span title="${attr(text)}" style="cursor: help; color: #007bff;">&#9432;</span>`;
     const rows = settings.CHAT_OPTION_FIELDS.map(field => {
         const id = settings.fieldId(field);
+        const label = settings.labelFor(field, t);
+        const help = settings.helpFor(field, t);
+        if (field.type === 'boolean') {
+            return `
+          <div class="form-check form-switch pb-2">
+            <input class="form-check-input" type="checkbox" id="${id}">
+            <label class="form-check-label" for="${id}">${label} ${helpIcon(help)}</label>
+          </div>`;
+        }
         return `
           <div class="row align-items-center pb-2">
-            <label for="${id}" class="col-7 col-form-label">${field.label}
-              <span title="${field.help}" style="cursor: help; color: #007bff;">&#9432;</span>
-            </label>
+            <label for="${id}" class="col-7 col-form-label">${label} ${helpIcon(help)}</label>
             <div class="col-5">
               <input type="number" class="form-control form-control-sm" id="${id}" min="${field.min}"
-                     step="${field.scale ? 'any' : '1'}" placeholder="${settings.placeholderFor(field)}">
+                     step="${field.scale ? 'any' : '1'}" placeholder="${attr(settings.placeholderFor(field, t))}">
             </div>
           </div>`;
     }).join('');
     return `
-        <h6 class="mt-3">AI chat limits</h6>
-        <div class="form-text text-muted text-light pb-2">Leave a field empty to use the default. Saved with the button below.</div>
+        <h6 class="mt-3">${settings.sectionText('title', t)}</h6>
+        <div class="form-text text-muted text-light pb-2">${settings.sectionText('hint', t)}</div>
         <div id="chatOptionsSettings">${rows}</div>`;
 }
 
@@ -548,11 +560,6 @@ class ChatIntegrationOpt {
           </div>
         </div>
         <div class="form-text text-muted text-light">Specify a custom endpoint to fetch AI models for chat integration.</div>
-        <div class="form-check form-switch pb-2">
-          <input class="form-check-input" type="checkbox" id="showToolCallCardCheckbox" ${global.store.get('showToolCallCard', false) ? 'checked' : ''} onchange="onShowToolCallCardChange(this.checked)">
-          <label class="form-check-label" for="showToolCallCardCheckbox">Show tool call details in chat</label>
-        </div>
-        <div class="form-text text-muted text-light">When off, an assistant message that's just a tool call (no other content) is hidden from the chat panel.</div>
         ${chatOptionsHtml(this.chatOptionsSettings)}
         <button id="chatIntegrationSaveBtn" class="btn btn-primary mt-3" onclick="saveChatIntegrationSettings()">Save Settings</button>
         <div id="chatIntegrationSavedMsg" class="text-success mt-2" style="display:none;">Settings saved!</div>
@@ -576,15 +583,6 @@ class ChatIntegrationOpt {
     }
 
     clearContent() {
-    }
-}
-
-global.onShowToolCallCardChange = function (checked) {
-    const {store} = global;
-    store.set('showToolCallCard', checked);
-    const chatContainer = document.getElementById('chat-container');
-    if (chatContainer) {
-        chatContainer.classList.toggle('show-tool-call-card', checked);
     }
 }
 
