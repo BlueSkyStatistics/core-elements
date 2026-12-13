@@ -497,9 +497,42 @@ global.saveLlmSettings = function () {
     }, 2000);
 }
 
+// AI chat limits (store 'chatOptions'): field list, validation, load and save come from BlueSkyJS
+// src/components/chat/chatOptionsSettings.js, which init/chat.js also uses to pass them to the chat.
+// Older apps without that file simply don't show the block.
+const loadChatOptionsSettings = () => {
+    try {
+        return global.requireFromRoot('./src/components/chat/chatOptionsSettings.js');
+    } catch (e) {
+        return null;
+    }
+}
+
+const chatOptionsHtml = (settings) => {
+    if (!settings) return '';
+    const rows = settings.CHAT_OPTION_FIELDS.map(field => {
+        const id = settings.fieldId(field);
+        return `
+          <div class="row align-items-center pb-2">
+            <label for="${id}" class="col-7 col-form-label">${field.label}
+              <span title="${field.help}" style="cursor: help; color: #007bff;">&#9432;</span>
+            </label>
+            <div class="col-5">
+              <input type="number" class="form-control form-control-sm" id="${id}" min="${field.min}"
+                     step="${field.scale ? 'any' : '1'}" placeholder="${settings.placeholderFor(field)}">
+            </div>
+          </div>`;
+    }).join('');
+    return `
+        <h6 class="mt-3">AI chat limits</h6>
+        <div class="form-text text-muted text-light pb-2">Leave a field empty to use the default. Saved with the button below.</div>
+        <div id="chatOptionsSettings">${rows}</div>`;
+}
+
 class ChatIntegrationOpt {
     content;
     id;
+    chatOptionsSettings = loadChatOptionsSettings();
     htmlTemplate = `
       <div id="chatIntegrationSettingsDiv" class="p-3" style=" background: #A8B6C4;">
         <h5>Chat Integration Settings</h5>
@@ -520,6 +553,7 @@ class ChatIntegrationOpt {
           <label class="form-check-label" for="showToolCallCardCheckbox">Show tool call details in chat</label>
         </div>
         <div class="form-text text-muted text-light">When off, an assistant message that's just a tool call (no other content) is hidden from the chat panel.</div>
+        ${chatOptionsHtml(this.chatOptionsSettings)}
         <button id="chatIntegrationSaveBtn" class="btn btn-primary mt-3" onclick="saveChatIntegrationSettings()">Save Settings</button>
         <div id="chatIntegrationSavedMsg" class="text-success mt-2" style="display:none;">Settings saved!</div>
       </div>
@@ -533,6 +567,7 @@ class ChatIntegrationOpt {
             if (urlEl) {
                 urlEl.value = store.get('aiModelsFetchUrl', '');
             }
+            this.chatOptionsSettings?.loadChatOptionsForm(store);
         }, 0);
     }
 
@@ -566,6 +601,12 @@ global.saveChatIntegrationSettings = function () {
     savedMsg.style.display = 'none';
     const url = document.getElementById('aiModelsFetchUrl').value.trim();
     store.set('aiModelsFetchUrl', url);
+    try {
+        // Writes store 'chatOptions'; the open chat follows that key and updates in place.
+        loadChatOptionsSettings()?.saveChatOptionsForm(store);
+    } catch (e) {
+        console.error('Could not save chat options', e);
+    }
     savedMsg.style.display = '';
     setTimeout(() => {
         savedMsg.style.display = 'none';
