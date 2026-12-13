@@ -89,7 +89,8 @@ class selectDataset extends baseElement {
         activedataset = getActiveDataset()
         var datasets = getAllDatasets();
         var noOfdatasets = document.getElementById(this.id).length
-        document.getElementById(this.id.concat("label")).innerHTML
+        // Plain text: the dataset name is user data
+        document.getElementById(this.id.concat("label")).textContent
             = t('SelDSsrclbl5') + activedataset + t('SelDSsrclbl6');
         //Find and save the selected dataset from history or a prior run of the dialog
         if ($(`#${this.id}`).attr("selectedValues" ) != undefined)
