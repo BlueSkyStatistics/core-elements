@@ -1542,7 +1542,8 @@ module.exports.selectElement = (ev) => {
         end = buf
       }
       for (var i = start; i <= end; i++) {
-        if (kids[i].id !== ev.target.id) {
+        //A range must not select variables hidden by the type filter or the search (srcVariableFilter.js)
+        if (kids[i].id !== ev.target.id && !kids[i].classList.contains('src-var-hidden')) {
           document.getElementById(kids[i].id).setAttribute("active", "");
           document.getElementById(kids[i].id).classList.add("active");
         }
