@@ -9,6 +9,7 @@ var Sqrl = require('squirrelly');
 // Resolved from the app root: this library can be installed as a module outside assets/.
 const {escapeHtml} = global.requireFromRoot("assets/js/utils/htmlSafety");
 const {getT} = global.requireFromRoot("localization");
+const {headHtml, footHtml} = require('./srcVariableFilter');
 // const i18next = require("i18next");
 let t = getT('menutoolbar')
 
@@ -20,6 +21,7 @@ class srcVariableList {
     order = []
     htmlTemplate = `{{if (options.ms.scroll)}}<div class="sticky-left">{{/if}}
 <h6>{{if (options.ms.label)}}{{ms.label}}{{#else}}Source variables{{/if}}</h6>
+{{head | safe}}
 <div class="form-check list-group scrollable-container {{if (options.ms.semMain)}}var-listSem{{#else}}var-list{{/if}}" multiple 
      {{if (options.ms.no == undefined)}}id="{{modal.id}}Vars"{{#else}}id="{{modal.id}}{{ms.no}}Vars"{{/if}}
      modal_id="{{modal.id}}"
@@ -29,7 +31,7 @@ class srcVariableList {
         <div class="fa fa-spinner fa-spin"></div>
         </div>
     </div>
-
+{{foot | safe}}
 {{if (options.ms.scroll)}}</div>{{/if}}`
 
     constructor(modal, config={}) {
@@ -42,7 +44,7 @@ class srcVariableList {
         if (config.hasOwnProperty("allowedDstCtrls"))
             config.allowedDstCtrls = JSON.stringify(config.allowedDstCtrls)
         config.label = t('Source_variables')//, {ns: 'menutoolbar'})//, {ns: 'translation'}); //"bal bla Source variables"
-        this.content = Sqrl.Render(this.htmlTemplate, {modal: modal, ms: config});
+        this.content = Sqrl.Render(this.htmlTemplate, {modal: modal, ms: config, head: headHtml(this.id), foot: footHtml()});
     }
 
     fillContent() {
